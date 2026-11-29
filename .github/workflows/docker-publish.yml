@@ -25,6 +25,6 @@ jobs:
       - name: Build and push
         uses: docker/build-push-action@v7
         with:
-          context: ./Project6-CI
+          context: .
           push: true
           tags: mandyhoward21/howard-cicd-f26:latest
