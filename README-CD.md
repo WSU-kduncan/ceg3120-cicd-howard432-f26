@@ -67,9 +67,9 @@ flowchart TD
     J --> K
 ```
 
-# Part 1 - Script a Refresh
+## Part 1 - Script a Refresh
 
-## 1. EC2 instance details
+### 1. EC2 instance details
 The server runs on an EC2 instance created manually in AWS.
 
 ![EC2 creation](Project7-CD/images/running-instance-p7.png)
@@ -96,6 +96,9 @@ The server runs on an EC2 instance created manually in AWS.
 | 9000 | TCP | GitHub webhook IPv4 ranges (listed below) | GitHub webhook delivery |
 
 Configured GitHub IPv4 ranges:
+
+`curl -s https://api.github.com/meta | jq -r '.hooks[]'`
+
 - `9.234.106.48/28`
 - `9.234.98.160/28`
 - `9.234.98.176/28`
@@ -103,6 +106,33 @@ Configured GitHub IPv4 ranges:
 - `185.199.108.0/22`
 - `140.82.112.0/20`
 - `143.55.64.0/20`
+
+### 2. Docker setup on EC2
+
+### 3. EC2 Testing
+
+### 4. Container Refresh Script
+
+
+## Part 2 - Listen
+
+### 1. Webhook Listener Configuration on EC2
+
+### 2. Webhook Service Configuration on EC2
+
+
+## Part 3 - Send a Payload
+
+### 1. GitHub Webhook Configuration
+
+### 2. Event
+
+### 3. Verify Payload was Delivered
+
+### 4. Validate only trusted requested trigger the deployment
+
+### 5. GitHub webhooks vs. Dockerhub webhooks
+
 
 
 # Citations
