@@ -21,7 +21,7 @@ The goal of this project is to build and test an automated Continuous Deployment
 6. If it passes, the webhook will run the deployment script which will stop and remove the old container, pull the latest image, and then start a new container to replace the one that was removed.
 7. The website is updated and can be accessed through the EC2's EIP.
 
-## **2. Tools Used**
+### Tools Used
 
 | Tool | Role |
 | ----------- | ----------- |
@@ -66,6 +66,44 @@ flowchart TD
     I --> J
     J --> K
 ```
+
+# Part 1 - Script a Refresh
+
+## 1. EC2 instance details
+The server runs on an EC2 instance created manually in AWS.
+
+![EC2 creation](Project7-CD/images/running-instance-p7.png)
+
+| Setting | Configuration Details |
+| ----------- | ----------- |
+| Instance Name | howard-CD-project-server |
+| OS | Ubuntu Server 26.04 LTS |
+| AMI | ami-0c30b7300f5fb34cd |
+| Instance Type | t2.medium |
+| Architecture | 64 bit x86 |
+| Volume Storage | 30 GiB |
+| Elastic IP | 54.160.64.94 |
+| Private IP | 172.31.36.133 |
+
+![EC2 inbound rules](Project7-CD/images/inbound-rules-p7.png)
+
+| Port | Protocol | Source | Use |
+| ----------- | ----------- | ----------- | ----------- |
+| 22 | TCP | My home public IP /32 | SSH from home |
+| 22 | TCP | 130.108.0.0/16 | SSH from WSU |
+| 80 | TCP | 0.0.0.0/0 | Public Website traffic |
+| 9000 | TCP | My home public IP /32 | To test the Webhook |
+| 9000 | TCP | GitHub webhook IPv4 ranges (listed below) | GitHub webhook delivery |
+
+Configured GitHub IPv4 ranges:
+- `9.234.106.48/28`
+- `9.234.98.160/28`
+- `9.234.98.176/28`
+- `192.30.252.0/22`
+- `185.199.108.0/22`
+- `140.82.112.0/20`
+- `143.55.64.0/20`
+
 
 # Citations
 
