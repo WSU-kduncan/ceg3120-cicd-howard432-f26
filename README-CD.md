@@ -108,6 +108,34 @@ Configured GitHub IPv4 ranges:
 - `143.55.64.0/20`
 
 ### 2. Docker setup on EC2
+- Install Docker on Ubuntu
+
+```
+sudo apt update
+sudo apt install -y docker.io
+```
+
+- Check to make sure Docker service is enabled/running:
+
+`sudo systemctl status docker --no-pager`
+
+![docker enabled](Project7-CD/images/docker-installed-running-p7.png)
+
+- Add ubuntu user to Docker group so commands can be ran without `sudo`.
+
+```
+sudo usermod -aG docker ubuntu
+newgrp docker
+```
+
+- To check version:
+
+`docker --version`
+
+- Docker version returned:
+
+`Docker version 29.1.3, build 29.1.3-0ubuntu4.1`
+
 
 ### 3. EC2 Testing
 
