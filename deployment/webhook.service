@@ -1,0 +1,11 @@
+[Unit]
+Description=GitHub webhook deployment service
+After=network.target
+
+[Service]
+EnvironmentFile=/etc/howard-cd-webhook.env
+ExecStart=/usr/bin/webhook -nopanic -verbose -hooks /home/ubuntu/deployment/hooks.json.tmpl -template -port 9000
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
