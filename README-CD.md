@@ -161,9 +161,33 @@ newgrp docker
 
 ### 5. GitHub webhooks vs. Dockerhub webhooks
 
+## Troubleshooting and Issues Experienced
+The following issues occurred while I was setting up and testing. I worked on researching the issues and correcting them before the successful deployment test. The final configuration is provided in Parts 1-3.
+
+1. GitHub Action used the wrong Docker build context
+
+Problem: I initially built the workflow using `./Project6-CI`, and the `Dockerfile` and `web-content` were in that folder. I moved `Dockerfile` and `web-content` to the root directory. This caused a build error.
+
+Fix: I changed the `context` value for the Docker build steps to `.` in the workflows. It was then able to build and push the image successfully.
+
+2. DockerHub rejected workflow login
+
+Problem: My Docker image push failed because DockerHub rejected the username/password that I entered.
+
+Fix: I regenerated the DockerHub access token and secret was updated. The workflow could then authenticate and publish the image.
+
+3. Webhook service inititally could not load the hook definition
+
+Problem: When I was first setting up the webhook, it reported that it could not load the hooks file. The definition was sstored in a different location.
+
+Fix: Fixed the template location, reloaded and restarted the service and then checked the logs to make sure that `howard-CD-deploy` loaded.
 
 
-# Citations
+## Testing and Proof
+
+
+
+## Citations
 
 Source: https://github.com/adnanh/webhook/blob/master/docs/Hook-Definition.md 
 
