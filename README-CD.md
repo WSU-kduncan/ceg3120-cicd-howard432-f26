@@ -184,7 +184,7 @@ docker rm howard-cd-test
 ```
 
 ### 4. Container Refresh Script
-The refresh script can be found here: [refresh container](https://github.com/WSU-kduncan/ceg3120-cicd-howard432-f26/blob/main/deployment/refresh-container.sh "refresh-container.sh")
+The refresh script can be found here: [refresh-container.sh](https://github.com/WSU-kduncan/ceg3120-cicd-howard432-f26/blob/main/deployment/refresh-container.sh "refresh-container.sh")
 
 Script with breakdown:
 
@@ -222,6 +222,35 @@ echo "The Deployment is Complete" *final message to show the script is over*
 ## Part 2 - Listen
 
 ### 1. Webhook Listener Configuration on EC2
+The `adnanh/webhook` program was installed on the EC2 instance. The webhook listener gets the HTTP requests and makes sure that it matches the hook definition. If it passes, it will run the Bash Script.
+
+```
+sudo apt update
+sundo apt install -y webhook
+```
+
+- Check current version:
+ 
+`webhook --version`
+
+Returned: webhook version 2.8.0
+
+- The hook definition can be found here: [hooks.json.tmpl](https://github.com/WSU-kduncan/ceg3120-cicd-howard432-f26/blob/main/deployment/hooks.json.tmpl "hooks.json.tmpl")
+
+- Hook ID:
+howard-CD-deploy
+
+- Configured Command:
+/home/ubuntu/deployment/refresh-container.sh
+
+- All checks must pass before the script will execute because of the hooks `and` rule.
+1. `X-Hub-Signature-256` header has to have a valid HMAC-SHA256 signature with the shared webhook secret.
+2. `X-GitHub-Event` has to find the event as `workflow_run`.
+3. The payload action has to be completed.
+4. `workflow_run.conclusion` must show success.
+5. `workflow-run.head_branch` must be main.
+
+IMPORTANT: Do not store the secret in the Git repo. It should be stored on the ECS instance in `/etc/howard-cd-webhook.env`. The hook reads the secret from the environment, which is restricted to root access. The secret is not in this README on purpose. 
 
 ### 2. Webhook Service Configuration on EC2
 
