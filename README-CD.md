@@ -73,6 +73,7 @@ flowchart TD
 The server runs on an EC2 instance created manually in AWS.
 
 ![EC2 creation](Project7-CD/images/running-instance-p7.png)
+*This image shows the EC2 successfully running.*
 
 | Setting | Configuration Details |
 | ----------- | ----------- |
@@ -86,6 +87,7 @@ The server runs on an EC2 instance created manually in AWS.
 | Private IP | 172.31.36.133 |
 
 ![EC2 inbound rules](Project7-CD/images/inbound-rules-p7.png)
+*This image shows the inbound rules configured for the EC2 instance.*
 
 | Port | Protocol | Source | Use |
 | ----------- | ----------- | ----------- | ----------- |
@@ -120,6 +122,7 @@ sudo apt install -y docker.io
 `sudo systemctl status docker --no-pager`
 
 ![docker enabled](Project7-CD/images/docker-installed-running-p7.png)
+*This image shows docker installed and running successfully.*
 
 - Add ubuntu user to Docker group so commands can be ran without `sudo`.
 
@@ -138,6 +141,47 @@ newgrp docker
 
 
 ### 3. EC2 Testing
+- Image used:
+
+mandyhoward21/howard-cicd-f26:latest
+
+- Image pulled from Dockerhub using:
+
+`docker pull mandyhoward21/howard-cicd-f26:latest`
+
+![docker pull](Project7-CD/images/dh-image-pull-p7.png)
+*This image shows the EC2 instance successfully pulling the image from DockerHub.*
+
+- Check local images:
+
+`docker images`
+
+- Run a test container:
+
+`docker run -d --name howard-cd-test -p 80:80 mandyhoward21/howard-cicd-f26:latest`
+
+The `-d` flag runs the container detached in the background. The `-p 80:80` option maps the host port 80 to the container port 80.
+
+- Check to see if container is running:
+
+`docker ps`
+
+![running container](Project7-CD/images/container-running-p7.png)
+*This image shows the test website container running with port mapping.*
+
+- Verify that website is running using a browser (Chrome):
+
+<http://54.160.64.94>
+
+![website running ec2](Project7-CD/images/website-browser-eip-p7.png)
+*This image shows the website being ran through the EC2's elastic IP address.*
+
+- Stopped and removed the test container:
+
+```
+docker stop howard-cd-test
+docker rm howard-cd-test
+```
 
 ### 4. Container Refresh Script
 
