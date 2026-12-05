@@ -295,6 +295,11 @@ The service was checked after the instance was rebooted. It returned both `activ
 ![service active](Project-CD/images/webhook-service-success-p7.png)
 *This image shows the webhook active and running.*
 
+## Part 3 - Send a Payload
+
+### 1. GitHub Webhook Configuration
+A webhook was created in the repo's Settings &rarr Webhooks page.
+
 | Setting | Config |
 |--|--|
 | Payload URL | `ttp://54.160.64.94:9000/hooks/howard-CD-deploy` |
@@ -308,19 +313,35 @@ The webhook uses the EC2's elastic IP so that the destination remains stable. Th
 
 The GitHub webhook is made to send workflow-run events. The hook definition then goes through the events and only accepts a run on `main` that is complete and successful.
 
-
-## Part 3 - Send a Payload
-
-### 1. GitHub Webhook Configuration
-A webhook was created in the repo's Settings &rarr Webhooks page.
-
 ### 2. Event
+A `push` event occurs when a commit is pushed to the repo. It does not necessarily proved that the GitHub Actions workflow is finished building and publishing the Docker inage though. This CD pulls the `latest` image from DockerHub. The `workflow_run` event gives workflow compltion info. The hook checks for the `completed` action, success, and the `main` brance before it will let the refresh run.
 
 ### 3. Verify Payload was Delivered
+Use GH Recent Deliveries. 
+
+![payload delivery](Project7-CD/images/gh-wh-delivery-success-p7.png)
+*This images shows the workflow event was completed successfully.*
 
 ### 4. Validate only trusted requested trigger the deployment
+The hook uses HMAC-SHA256 validation with the shared secret. A request with an invalid signature was sent to the hook endpoint as a negative test.
+
+![invalid sig rejected](Project7-CD/images/invalid-sig-rejected-p7.png)
+
+The container ID was checked before and after the invalid request:
+
+Before: 2f33684e9d2d
+After:  2f33684e9d2d
 
 ### 5. GitHub webhooks vs. Dockerhub webhooks
+
+|Comparison	GitHub webhook	DockerHub webhook
+|--|--|--|
+|Sender|	GitHub	|DockerHub|
+|Event	|Repository or workflow event	|Image push or repository event|
+|When it occurs	|At the configured GitHub event, such as workflow completion|	After the relevant DockerHub image event|
+|Information	|Can include workflow action, conclusion, branch, and run information	|Provides DockerHub repository/image event information|
+|Verification	|This project checks GitHub's HMAC-SHA256 signature	A receiving service needs an appropriate verification method for the DockerHub notification|
+|Role in this project	|Selected to trigger deployment after the image workflow succeeds	|Could be used to notify the server that an image was pushed|
 
 ## Troubleshooting and Issues Experienced
 The following issues occurred while I was setting up and testing. I worked on researching the issues and correcting them before the successful deployment test. The final configuration is provided in Parts 1-3.
@@ -342,11 +363,6 @@ Fix: I regenerated the DockerHub access token and secret was updated. The workfl
 Problem: When I was first setting up the webhook, it reported that it could not load the hooks file. The definition was sstored in a different location.
 
 Fix: Fixed the template location, reloaded and restarted the service and then checked the logs to make sure that `howard-CD-deploy` loaded.
-
-
-## Testing and Proof
-
-
 
 ## Citations
 
