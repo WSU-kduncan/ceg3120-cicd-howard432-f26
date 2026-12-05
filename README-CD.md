@@ -110,7 +110,7 @@ Configured GitHub IPv4 ranges:
 - `143.55.64.0/20`
 
 ### 2. Docker setup on EC2
-- Install Docker on Ubuntu
+- Install Docker on Ubuntu EC2
 
 ```
 sudo apt update
@@ -254,10 +254,65 @@ IMPORTANT: Do not store the secret in the Git repo. It should be stored on the E
 
 ### 2. Webhook Service Configuration on EC2
 
+The repo contains the systemd service override. Its contents are as follows: 
+
+```
+[Service]
+EnvironmentFile=/etc/howard-cd-webhook.env
+ExecStart=
+ExecStart=/usr/bin/webhook -nopanic -verbose -hooks /home/ubuntu/deployment/hooks.json.tmpl -template -port 9000
+```
+
+Webhook service logs were checked with: 
+
+`sudo journalctl -u webhook -f`
+
+The logs showed that the template file was loaded and the hook was available. 
+
+![hook loaded](Project-CD/images/hook-loaded-p7.png)
+*This image shows that the webhook service is loading and that the hook definiton is being made available.*
+
+The service got reloaded, enabled, and then started using:
+
+```
+sudo systemctl daemon-reload
+sudo systemctl enable --now webhook
+```
+
+The state of the service was checked with: 
+
+```
+sudo systemctl is-active webhook
+sudo systemctl is-enabled webhook
+```
+
+Results:
+active
+enabled
+
+The service was checked after the instance was rebooted. It returned both `active` and `enabled` and then the hook definiton loaded once more.
+
+![service active](Project-CD/images/webhook-service-success-p7.png)
+*This image shows the webhook active and running.*
+
+| Setting | Config |
+|--|--|
+| Payload URL | `ttp://54.160.64.94:9000/hooks/howard-CD-deploy` |
+| Type | `application/json` |
+| Secret | Shared secret that was configured on the EC2 |
+| Event | Workflow runs |
+| Active | Enabled |
+| SSL verification | Not used - endpoint uses HTTP |
+
+The webhook uses the EC2's elastic IP so that the destination remains stable. The hook ID is in the URL so that the webhhok service can choose the right definition. 
+
+The GitHub webhook is made to send workflow-run events. The hook definition then goes through the events and only accepts a run on `main` that is complete and successful.
+
 
 ## Part 3 - Send a Payload
 
 ### 1. GitHub Webhook Configuration
+A webhook was created in the repo's Settings &rarr Webhooks page.
 
 ### 2. Event
 
