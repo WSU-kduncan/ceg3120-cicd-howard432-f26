@@ -248,9 +248,8 @@ howard-CD-deploy
 2. `X-GitHub-Event` has to find the event as `workflow_run`.
 3. The payload action has to be completed.
 4. `workflow_run.conclusion` must show success.
-5. `workflow-run.head_branch` must be main.
 
-IMPORTANT: Do not store the secret in the Git repo. It should be stored on the ECS instance in `/etc/howard-cd-webhook.env`. The hook reads the secret from the environment, which is restricted to root access. The secret is not in this README on purpose. 
+IMPORTANT: Do not store the secret in the Git repo. It should be stored on the ECS instance in `/etc/howard-cd-webhook.env`. The hook reads the secret from the environment, which is restricted to root access. I chose not to add the secret in this README on purpose. 
 
 ### 2. Webhook Service Configuration on EC2
 
