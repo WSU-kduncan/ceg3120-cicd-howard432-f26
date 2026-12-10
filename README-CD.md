@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-The goal of this project is to build and test an automated Continuous Deployment (CD) pipeline.
+The goal of this project is to connect the Continuous Integration (CI) process with Continuous Deployment (CD) to automate the delivery of website updates from GitHub to an AWS EC2 instance. This eliminates the need to manually connect to the EC2 server and deploy each update.
 
 ### Objectives
 
@@ -18,7 +18,7 @@ The goal of this project is to build and test an automated Continuous Deployment
 3. The new image gets pushed to DockerHub and includes the :latest tag.
 4. The webhook sends a notification after the workflow has been completed.
 5. The EC2 webhook service checks the signature and event details.
-6. If it passes, the webhook will run the deployment script which will stop and remove the old container, pull the latest image, and then start a new container to replace the one that was removed.
+6. If it passes, the webhook will run the deployment script which will stop and remove the old container, pull the latest image, and then start a new container to replace the one that was removed. (If it fails, it will reject and not run the deployment script)
 7. The website is updated and can be accessed through the EC2's EIP.
 
 ### Tools Used
@@ -249,11 +249,15 @@ howard-CD-deploy
 3. The payload action has to be completed.
 4. `workflow_run.conclusion` must show success.
 
-IMPORTANT: Do not store the secret in the Git repo. It should be stored on the ECS instance in `/etc/howard-cd-webhook.env`. The hook reads the secret from the environment, which is restricted to root access. I chose not to add the secret in this README on purpose. 
+IMPORTANT: **Do not store the secret in the GitHub repo.** One option is to store it on the EC2 instance with permissions given to restrict access. The hook reads the secret from the environment using `getenv`, which is restricted to root access. I chose not to add the secret in this README on purpose. 
 
 ### 2. Webhook Service Configuration on EC2
 
-The repo contains the systemd service override. Its contents are as follows: 
+A systemd override was configured on the EC2 so that the original service file would not have to be changed. The `override.conf` file was created in a new directory called `webhook.service.d`. This is used to configure the webhook service to load the environment file, which contains the GitHub webhook secret. It also tells which command and configuration should be used to start the webhook listener.
+
+`/etc/systemd/system/webhook.service.d/override.conf`
+
+EnvironmentFile= (Similar to Environment=, but it reads the environment *variables* from a text file) was used so that the webhook secret could be loaded from a separate file on the EC2. Linux ownership and file permissions were used to restrict access, that way the secret does not have to be hardcoded in the repo. The HMAC-SHA256 signature validation is used to authenticate the incoming webhook requests. The override file contents are as follows: 
 
 ```
 [Service]
@@ -268,8 +272,8 @@ Webhook service logs were checked with:
 
 The logs showed that the template file was loaded and the hook was available. 
 
-![hook loaded](Project-CD/images/hook-loaded-p7.png)
-*This image shows that the webhook service is loading and that the hook definiton is being made available.*
+![hook loaded](Project7-CD/images/hook-loaded-p7.png)
+*This image shows that the webhook service is loading and that the hook definition is being made available.*
 
 The service got reloaded, enabled, and then started using:
 
@@ -291,13 +295,13 @@ enabled
 
 The service was checked after the instance was rebooted. It returned both `active` and `enabled` and then the hook definiton loaded once more.
 
-![service active](Project-CD/images/webhook-service-success-p7.png)
+![service active](Project7-CD/images/webhook-service-success-p7.png)
 *This image shows the webhook active and running.*
 
 ## Part 3 - Send a Payload
 
 ### 1. GitHub Webhook Configuration
-A webhook was created in the repo's Settings &rarr Webhooks page.
+A webhook was created on the repo's Settings &rarr Webhooks page.
 
 | Setting | Config |
 |--|--|
@@ -310,10 +314,17 @@ A webhook was created in the repo's Settings &rarr Webhooks page.
 
 The webhook uses the EC2's elastic IP so that the destination remains stable. The hook ID is in the URL so that the webhhok service can choose the right definition. 
 
-The GitHub webhook is made to send workflow-run events. The hook definition then goes through the events and only accepts a run on `main` that is complete and successful.
-
 ### 2. Event
-A `push` event occurs when a commit is pushed to the repo. It does not necessarily proved that the GitHub Actions workflow is finished building and publishing the Docker inage though. This CD pulls the `latest` image from DockerHub. The `workflow_run` event gives workflow compltion info. The hook checks for the `completed` action, success, and the `main` brance before it will let the refresh run.
+
+## How GitHub Webhooks Trigger Deployment
+
+When the GitHub Actions complete successfully, building and publishing the new Docker image to DockerHub, GitHub sends a `workflow_run` webhook notification to the EC2. The webhook listener receives the notification on Port 9000.
+
+The webhook listener uses `hooks.json.tmpl` to evaluate the incoming request. The configuration checks to see if the webhook signature matches and if the event is a completed and successful workflow. All conditions must pass before deployment is triggered.
+
+Once the request passes the validation rules, the webhook executes `refresh-container.sh`, which pulls the latest Docker image from DockerHub, removes the previous container, and starts a new container that runs the updated website.
+
+This allows the EC2 to automatically deploy any updates made after a successful GitHub Actions workflow without requiring manually connecting to the server.
 
 ### 3. Verify Payload was Delivered
 Use GH Recent Deliveries. 
@@ -321,8 +332,10 @@ Use GH Recent Deliveries.
 ![payload delivery](Project7-CD/images/gh-wh-delivery-success-p7.png)
 *This images shows the workflow event was completed successfully.*
 
-### 4. Validate only trusted requested trigger the deployment
-The hook uses HMAC-SHA256 validation with the shared secret. A request with an invalid signature was sent to the hook endpoint as a negative test.
+### 4. Only validated requests can trigger the deployment
+The hook uses HMAC-SHA256 validation with the shared secret. (The secret is stored in Github Secrets and on the EC2 in an environment file). 
+
+A request with an invalid signature was sent to the hook endpoint as a negative test.
 
 ![invalid sig rejected](Project7-CD/images/invalid-sig-rejected-p7.png)
 
@@ -333,7 +346,7 @@ After:  2f33684e9d2d
 
 ### 5. GitHub webhooks vs. Dockerhub webhooks
 
-|Comparison	GitHub webhook	DockerHub webhook
+|Comparison |	GitHub webhook |	DockerHub webhook |
 |--|--|--|
 |Sender|	GitHub	|DockerHub|
 |Event	|Repository or workflow event	|Image push or repository event|
@@ -357,7 +370,7 @@ Problem: My Docker image push failed because DockerHub rejected the username/pas
 
 Fix: I regenerated the DockerHub access token and secret was updated. The workflow could then authenticate and publish the image.
 
-3. Webhook service inititally could not load the hook definition
+3. Webhook service initially could not load the hook definition
 
 Problem: When I was first setting up the webhook, it reported that it could not load the hooks file. The definition was sstored in a different location.
 
@@ -388,3 +401,10 @@ Accessed: Understanding what CI/CD is
 Source: https://www.atlassian.com/continuous-delivery/principles/continuous-integration-vs-delivery-vs-deployment
 
 Accessed: The differences in CI/CD
+
+Source: https://www.freedesktop.org/software/systemd/man/latest/systemd.exec
+https://github.com/coreos/docs/blob/master/os/using-environment-variables-in-systemd-units.md
+
+Accessed: Information about the EnvironmentFile= and creating an environment file for the secret
+
+
